@@ -1,0 +1,13 @@
+name = Betta Glow
+name_zh = 幻彩斗鱼
+name_zh_cn = 幻彩斗鱼
+name_zh_tw = 幻彩鬥魚
+name_en = Betta Glow
+kind = app
+category = media
+entry = main.lua
+icon = main.png
+description = A free-swimming halfmoon betta. Tap Home to feed, hold to exit.
+description_zh = 红蓝与粉色半月斗鱼，随机漫游、声控投喂。短按 Home 投喂，长按退出。
+description_zh_cn = 红蓝与粉色半月斗鱼，随机漫游、声控投喂。短按 Home 投喂，长按退出。
+version = 0.2.1

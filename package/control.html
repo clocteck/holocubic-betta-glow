@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>幻彩斗鱼</title>
+<style>
+:root{color-scheme:dark;--accent:#9ddcff;--ink:#f3f4f6;--dim:#aaaab6;font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif;background:#000;color:var(--ink)}
+:root[data-tone=pink]{--accent:#ffc1cf}*{box-sizing:border-box}
+body{margin:0}main{width:min(100%,480px);margin:auto;padding:20px 22px 30px}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+a,small,footer{font-size:13px;color:var(--dim)}a{text-underline-offset:4px}
+h1{font-weight:550;font-size:26px;letter-spacing:.08em;margin:18px 0 10px}
+#rate{font:13px ui-monospace,monospace;color:var(--accent)}
+button{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#tones{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#tones button{background:#000;border:1px solid #303039;border-radius:18px;padding:0 4px 12px;position:relative}
+#tones img{display:block;width:100%;height:118px;object-fit:contain}
+#tones [aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+#tones [aria-pressed=true]:after{content:"✓";position:absolute;right:10px;top:8px}
+section{margin:24px 0}.row{margin-bottom:11px}#levels{display:flex;background:#161619;padding:4px;border-radius:14px}
+#levels button{flex:1;border-radius:10px;height:38px;font-size:14px}
+#levels [aria-pressed=true]{background:#35353c;color:var(--accent)}
+.track{position:relative;height:5px;background:#28282e;border-radius:4px;margin:15px 0 8px}
+#meter{background:var(--accent);height:100%;width:0;border-radius:4px;transition:width .18s}
+#mark{position:absolute;top:-4px;width:2px;height:13px;background:#fff}
+#micText{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+input{width:100%;margin:0;accent-color:var(--accent);height:26px}
+#qty{color:var(--accent);font-weight:600}
+#feed{background:var(--accent);color:#101018;width:100%;border-radius:28px;height:50px;font-weight:650}
+#feed:disabled{opacity:.65}#note{min-height:22px;text-align:center;font-size:13px;color:var(--dim);margin:10px 0 20px}
+footer{border-top:1px solid #27272c;padding-top:16px}footer a{white-space:nowrap}
+</style></head><body><main>
+<header><a href="/main">‹ 返回设备</a><span id="rate">连接中</span></header>
+<h1>幻彩斗鱼</h1>
+<div id="tones" role="group" aria-label="斗鱼配色">
+<button data-color="reef"><img src="main.png?v=21" alt="">绯红电蓝</button>
+<button data-color="pink"><img src="pink.png?v=21" alt="">玫粉冰蓝</button>
+</div>
+<section><div class="row"><span>声控灵敏度</span><small id="mic">麦克风</small></div>
+<div id="levels" role="group" aria-label="声控灵敏度"><button>关闭</button><button>低</button><button>中</button><button>高</button></div>
+<div class="track"><div id="meter"></div><i id="mark"></i></div>
+<div id="micText">拍手或轻敲即可投喂</div></section>
+<section><div class="row"><label for="portion">每次投喂</label><output id="qty" for="portion">3 粒</output></div>
+<input type="range" id="portion" min="1" max="8" value="3" step="1">
+<div class="row"><small>1 粒</small><small>8 粒</small></div></section>
+<button id="feed" disabled>立即投喂</button><p id="note" role="status">正在读取设置</p>
+<footer><span>短按 Home 投喂，长按退出</span><a href="https://github.com/chaseleantj/deskworlds" target="_blank" rel="noopener">Deskworlds · MIT</a></footer>
+</main><script>
+const $=id=>document.getElementById(id), tones=[...$('tones').children],levels=[...$('levels').children];
+const api=async(path,body)=>{
+ const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
+ if(!r.ok)throw Error();return r.json()
+};
+let cfg,saving=false,drag=false,pending=false,noticeUntil=0;
+function notice(message){$('note').textContent=message;noticeUntil=Date.now()+2200}
+function render(){
+ document.documentElement.dataset.tone=cfg.color;
+ tones.forEach(b=>b.setAttribute('aria-pressed',b.dataset.color===cfg.color));
+ levels.forEach((b,i)=>b.setAttribute('aria-pressed',i===cfg.sound));
+ if(!drag){$('portion').value=cfg.portion;$('qty').textContent=cfg.portion+' 粒'}
+}
+async function change(delta){
+ if(!cfg)return;
+ Object.assign(cfg,delta);render();pending=true;
+ if(saving)return;
+ saving=true;
+ try{while(pending){pending=false;await api('settings',cfg)}notice('设置已保存')}
+ catch{notice('保存失败，正在重新读取');pending=false}
+ finally{saving=false}
+}
+tones.forEach(b=>b.onclick=()=>change({color:b.dataset.color}));
+levels.forEach((b,i)=>b.onclick=()=>change({sound:i}));
+$('portion').oninput=e=>{drag=true;$('qty').textContent=e.target.value+' 粒'};
+$('portion').onchange=e=>{drag=false;change({portion:Number(e.target.value)})};
+$('feed').onclick=async()=>{
+ $('feed').disabled=true;
+ try{const r=await api('feed',{});notice(r.fed?'鱼食已撒入水中':'请稍等一下再投喂')}
+ catch{notice('投喂失败，请检查设备连接')}
+};
+async function tick(){
+ if(!document.hidden){
+ try{
+ const a=await api('state');
+ if(!saving){cfg=a.config;render()}
+ $('rate').textContent=a.fps?a.fps.toFixed(1)+' FPS':'正在加载';
+ $('mic').textContent=({listening:'正在监听',off:'已关闭',busy:'麦克风忙',unavailable:'不可用'})[a.mic]||'启动中';
+ const scale=Math.max(320,a.threshold*1.45,a.peak);
+ $('meter').style.width=(a.peak/scale*100)+'%';
+ $('mark').hidden=!a.threshold;$('mark').style.left=(100*a.threshold/scale)+'%';
+ $('micText').textContent=a.mic==='listening'?'RMS '+a.rms+'　触发阈值 '+a.threshold+'　·　拍手或轻敲投喂':'声控关闭或不可用时，仍可手动投喂';
+ $('feed').disabled=!!a.food||saving;
+ $('feed').textContent=a.food?'正在进食 · 还剩 '+a.food+' 粒':'立即投喂';
+ if(Date.now()>noticeUntil)$('note').textContent='已吃 '+a.eaten+' 粒'+(a.feeds?'　·　上次投喂来自'+({sound:'声音',web:'网页',home:'按键'})[a.last]:'');
+ }catch{$('rate').textContent='设备未连接';$('feed').disabled=true}
+ }
+ setTimeout(tick,document.hidden?2000:700)
+}
+tick()
+</script></body></html>
