@@ -1,7 +1,7 @@
 """Run from package/ with lupa. Emulates the device interfaces, not timing."""
 from pathlib import Path
 from lupa.lua54 import LuaRuntime
-import json,zlib
+import json
 def native(v):
     if hasattr(v,'items'):return {native(k):native(x) for k,x in v.items()}
     return v.decode() if isinstance(v,bytes) else v
@@ -18,7 +18,7 @@ for name in (b'BettaGlow',b'Fish-Renamed_02'):
     for boot in (1,2,3,4):
         L=LuaRuntime(encoding=None)
         g=L.globals();g.root=root;g.base=b'/'+name;g.boot=boot
-        g.get=get;g.put=put;g.inflate=zlib.decompress
+        g.get=get;g.put=put
         g.encode=lambda o:json.dumps(native(o)).encode()
         def lua_value(o):
             if isinstance(o,dict): return L.table_from({k.encode():lua_value(v) for k,v in o.items()})
@@ -30,10 +30,14 @@ for name in (b'BettaGlow',b'Fish-Renamed_02'):
         local tick,home,exited,stopped
         file={getcontents=get,putcontents=put,open=function(path)
           local b,p=get(path),0;open=open+1
-          return {read=function(_,n)local d=b:sub(p+1,p+n);p=p+n;return d end,
+          local reads=0
+          return {read=function(_,n)
+              reads=reads+1
+              if boot==3 and reads==116 then n=n-10 end
+              local d=b:sub(p+1,p+n);p=p+n;return d end,
             seek=function(_,s,n)assert(s=="set");p=n;return p end,close=function()open=open-1 end}
         end}
-        zlib={inflate=inflate};sjson={decode=decode,encode=encode}
+        sjson={decode=decode,encode=encode}
         app={current=function()return {entry=root.."/main.lua"}end,route_base=function()return base end,
           exit=function()exited=true end,set_home_exit=function(b)assert(not b);return true end}
         local routes={}
@@ -52,20 +56,21 @@ for name in (b'BettaGlow',b'Fish-Renamed_02'):
         dofile(root.."/main.lua")
         local function state()return decode(routes[base.."/state"]().body)end
         if boot==4 then
-          assert(state().cached<144)
+          assert(state().cached<147)
           pad("ble-main",{connected=true,pressed=32768})
           assert(exited and stopped and open==0 and not home and not pad)
           return
         end
         local function loaded()
-          for i=1,145 do
+          for i=1,150 do
             tick()
-            if state().cached==144 then tick();return end
+            if state().cached==147 then tick();return end
           end
           error("loading stuck")
         end
         loaded()
         assert(state().mic=="busy")
+        if boot==3 then assert(state().retries==1) end
         assert(routes[base.."/"]().body==get(root.."/control.html"))
         for _,p in ipairs({"/main.png","/pink.png","/jade.png","/moon.png","/amber.png"})do assert(routes[base..p]().body==get(root..p))end
         if boot==1 then
@@ -82,7 +87,7 @@ for name in (b'BettaGlow',b'Fish-Renamed_02'):
         home(key.SHORT);assert(state().feeds==1 and state().food==4)
         assert(open==0)
         file.open=function()error("SD access while swimming")end
-        zlib.inflate=function()error("decode while swimming")end
+        assert(zlib==nil)
         for i=1,360 do tick()end
         assert(state().frames>=360)
         if boot==1 then home(key.LONG_START)

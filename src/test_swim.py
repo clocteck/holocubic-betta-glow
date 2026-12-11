@@ -6,9 +6,16 @@ L.globals().fish=L.execute(Path("swim.lua").read_text(encoding="utf8"))
 L.globals().mic=L.execute(Path('rms.lua').read_text(encoding='utf8'))
 for style in ('reef','pink','jade','amber','moon'):
  data=Path(style+'.pack').read_bytes()
- L.globals().poses=L.table_from([L.table_from(row) for row in struct.iter_unpack('<IIhhBBbb',data[:2304])])
+ data=data[:147*16]
+ L.globals().poses=L.table_from([L.table_from(row) for row in struct.iter_unpack('<IIhhBBbb',data)])
  L.execute("""
 math.randomseed(6899)
+for _,case in ipairs({{1,35,145,1},{-1,35,146,73},{-1,71,147,1}}) do
+  local f=fish.new()
+  f.dir,f.go,f.phase=case[1],case[1],case[2]+.95
+  assert(f:step(0,.06)==case[3])
+  assert(f:step(0,.06)==case[4])
+end
 local f=fish.new()
 local t=0
 local slow=0

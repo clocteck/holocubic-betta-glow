@@ -10,6 +10,8 @@ from PIL import Image
 package = Path(__file__).resolve().parents[1] / 'package'
 record = struct.Struct('<IIhhBBbb')
 source = (package / 'reef.pack').read_bytes()
+if int.from_bytes(source[:4], 'little') != 144*16:
+    raise SystemExit("Run build.py to generate intermediate poses before recoloring.")
 icon = Image.open(package / 'main.png').convert('RGB')
 
 # Each row gives shadow, midtone and highlight for fin rays and body scales.

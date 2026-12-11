@@ -56,22 +56,32 @@ function Fish:step(t,dt)
   end
   local turning=self.phase>=36
   local rate=turning and (p and 34 or 29) or (p and 33 or 25+4*sin(t*1.3))
-  self.phase=self.phase+dt*rate
-  if self.phase>=72 then
+  -- Bound pose advance independently of position integration. Keep each
+  -- seam visible for a full pose even if the next timer tick arrives late.
+  self.phase=self.phase+min(1,dt*rate)
+  if self.bridge then
+    if self.phase>=self.bridgeEnd then
+      self.phase=self.phase-1
+      if self.bridge~=147 then self.phase=self.phase-36 end
+      self.bridge=nil
+    end
+  elseif not turning and self.phase>=36 and self.go==self.dir then
+    self.bridge,self.bridgeEnd=self.dir==1 and 145 or 146,37
+  elseif self.phase>=72 and self.dir==-1 then
+    self.bridge,self.bridgeEnd=147,73
+  end
+  if not self.bridge and self.phase>=72 then
     self.phase=self.phase-72
     self.dir=-self.dir
     self.turns=self.turns+1
     if not p then self.untilTime=t+math.abs(self.tx-self.x)/self.speed+1.3 end
-  elseif not turning and self.phase>=36 and self.go==self.dir then
-    self.phase=self.phase-36
   end
-  local k=math.floor(self.phase)
-  self.id=(self.dir==1 and 1 or 73)+k
+  self.id=self.bridge or ((self.dir==1 and 1 or 73)+math.floor(self.phase))
   local tx,ty,limit=self.tx,self.ty,self.speed
   if p then
     tx,ty,limit=p.x-p.side*65,max(61,p.y),96
   else ty=ty+4*sin(t*1.85) end
-  local bank=max(0,(self.phase-36)/36)
+  local bank=self.bridge and (self.bridge==147 and 1 or 0) or max(0,(self.phase-36)/36)
   local vx=max(-limit,min(limit,(tx-self.x)*(p and 4.2 or 1.8)))
   if bank>0 then
     vx=cos(bank*math.pi)*self.dir*24

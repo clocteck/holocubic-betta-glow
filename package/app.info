@@ -18,4 +18,4 @@ description_zh_cn = 五款半月斗鱼，支持声控、网页和短按 HOME 投
 description_zh_tw = 五款半月鬥魚，支援聲控、網頁和短按 HOME 餵食，長按 HOME 離開。
 description_zh_hant = 五款半月鬥魚，支援聲控、網頁和短按 HOME 餵食，長按 HOME 離開。
 description_ja = 5色のハーフムーンベタ。音、Web、HOME の短押しで餌やり。HOME 長押しで終了。
-version = 0.3.0
+version = 0.3.1

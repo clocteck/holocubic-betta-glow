@@ -32,3 +32,5 @@ with tempfile.TemporaryDirectory() as work:
 
 
 subprocess.run([sys.executable, str(src / "variants.py")], check=True)
+for script in ("bridges.py", "strips.py"):
+    subprocess.run([sys.executable, str(src / script)], check=True)

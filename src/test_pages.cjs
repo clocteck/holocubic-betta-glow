@@ -19,7 +19,7 @@ for (const file of ['info','control']) {
     assert.match(nodes.keys.textContent,/SELECT/);
     if (file==='control') {
       assert.equal(nodes.tones.children.length,5);
-      vm.runInNewContext("if(t.length!==30)throw Error('translation'); cfg={color:'jade',portion:3,sound:2};render();show({color:'jade',cached:72,mic:'off',food:0,peak:0,rms:0})",env);
+      vm.runInNewContext("if(t.length!==30)throw Error('translation'); cfg={color:'jade',portion:3,sound:2};render();show({color:'jade',cached:74,mic:'off',food:0,peak:0,rms:0})",env);
       assert.match(nodes.rate.textContent,/50%/);
       assert.equal(nodes.feed.disabled,true);
     }
