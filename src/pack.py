@@ -3,10 +3,17 @@ import cv2, json, struct, zlib
 import numpy as np
 from pathlib import Path
 noses=json.loads(Path('noses.json').read_text())
-assert len(noses)==144
+assert len(noses)==168
+# Reject jumps at the four allowed loop boundaries before packing.
+coords=np.asarray(noses,dtype=float)
+tail=coords[:,2:].copy()
+tail[:,0]+=.88*coords[:,0]
+for end,start in [(35,0),(119,84),(83,84),(167,0)]:
+    assert np.linalg.norm(tail[end]-tail[start])<3
+assert np.linalg.norm(np.diff(tail,axis=0),axis=1).max()<10
 index=bytearray()
 payload=bytearray()
-for i,(nx,ny) in enumerate(noses):
+for i,(nx,ny,tx,ty) in enumerate(noses):
     frame=cv2.imread(f'frames/{i}.png')
     assert frame.shape==(192,256,3)
     y,x=np.where(frame.max(axis=2)>12)
@@ -21,7 +28,7 @@ for i,(nx,ny) in enumerate(noses):
     rgb=raster.tobytes()
     block=zlib.compress(rgb,6)
     assert zlib.decompress(block)==rgb
-    index.extend(struct.pack('<IIhhBBbb',144*16+len(payload),len(block),left-128,top-96,w,h,nx,ny))
+    index.extend(struct.pack('<IIhhBBbb',168*16+len(payload),len(block),left-128,top-96,w,h,nx,ny))
     payload.extend(block)
 Path('betta.pack').write_bytes(index+payload)
 print('bytes',len(index+payload),'nose',noses[::12])

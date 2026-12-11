@@ -15,7 +15,7 @@ for label in ('claude', 'Deskworlds', 'Chase Lean', 'MIT', 'SELECT', 'HOME', inf
 for color in ('reef','pink','jade','amber','moon'):
     assert (p/('main.png' if color == 'reef' else color+'.png')).exists()
     raw = (p/(color+'.pack')).read_bytes()
-    pos = 147*16
+    pos = 168*16
     for at,n,dx,dy,w,h,nx,ny in struct.iter_unpack('<IIhhBBbb',raw[:pos]):
         assert at == pos
         cursor = at

@@ -18,20 +18,81 @@ server.listen(0,'127.0.0.1',async()=>{
  const {createBetta}=await import('./behaviour.js'),{createRenderer}=await import('./render.js');
  const c=document.querySelector('canvas'),b=createBetta(),r=createRenderer(c,b,Math.random);
  r.resize(256,192,256,192,200000);r.camera.position.set(0,0,4.75);
- const N=144,pi=Math.PI;
- function motion(i){
- let t=(i+N)%N, a=t%72, u=Math.min(1,Math.max(0,(a-36)/36)),s=Math.sin(t*2*pi/N);
- let yaw=(t>=72?pi:0)+pi*(u*u*(3-2*u))+.12*Math.sin(t*pi/18);
- b.pose({x:0,y:0,z:0,yaw,pitch:.07*Math.sin(pi*t/18)+.20*Math.sin(pi*u),roll:.14*Math.sin(t*pi/18)});
- b.fish.yawRate=1.95*Math.sin(pi*u);b.fish.tailFreq=5/6;b.fish.tailAmp=.54+.37*Math.sin(pi*u);
- b.step(1/60,r.camera.position);
+ // The straight cycle must also be a valid successor of either turn.
+ // Sample the original skeleton at 240 Hz. Leave twelve additional poses
+ // for the tail to settle before re-entering the periodic straight stroke.
+ const pi=Math.PI, tau=2*pi, smooth=x=>x*x*(3-2*x);
+ function motion(b,i){
+   const side=Math.floor(i/84), local=i-side*84, turn=local>=36;
+   const u=turn?(local-36)/48:0;
+   const arc=smooth(Math.min(1,u*1.11));
+   // Endpoint derivative one on both sides of the 36/48-frame boundary.
+   const phase=turn?(48*u-12*smooth(u))/36:local/36;
+   const angle=phase*tau, wave=Math.sin(angle);
+   const bend=Math.sin(pi*arc);
+   b.pose({x:0,y:0,z:0,yaw:pi*(side+arc)+.12*wave,
+     pitch:.07*wave+.17*bend*bend,roll:.14*wave-.13*bend*bend});
+   b.fish.yawRate=1.12*bend;
+   b.fish.tailAmp=.54+.37*bend*bend;
+   b.fish.tailFreq=5/6;
+   b.fish.tailPhase=angle+.37-tau*b.fish.tailFreq/240;
+   if(turn && u>.62){
+     const settle=smooth((u-.62)/.38);
+     for(let j=0;j<b.fish.kTurn.length;j++) b.fish.kTurn[j]*=1-.052*settle;
+   }
+   b.step(1/240,r.camera.position);
+   // The source shaders use absolute time for fin folds, flutter and
+   // breathing. Sample those on a closed orbit, not the global clock.
+   const v=b.uniforms;
+   v.uTime.value=1.8+.24*wave+.12*Math.sin(2*angle);
+   v.uSwayT.value=1.4+.29*wave;
+   v.uFlutter.value=.92+.1*Math.cos(angle);
+   v.uSpread.value=1+.022*Math.sin(angle-.65);
+   v.uPleat.value=1+.085*Math.cos(angle+.4);
+   v.uWave.value=1+.07*wave;
+   v.uBreath.value=.43*(1-Math.cos(2*angle));
+   v.uOper.value=.4*(1-Math.cos(2*angle-1.3));
+   v.uMouth.value=.18*v.uBreath.value;
+   v.uOverlap.value=Math.cos(pi*(side+arc));
+   b.flap.phase.value=6*angle;
  }
- for(let i=-90;i<0;i++)motion(i/2);
- window.frame=i=>{for(let k=1;k>=0;k--)motion(i-k/2);r.render({cheap:true});const head=b.uniforms.uSP.value[0].clone().project(r.camera);return [c.toDataURL().split(',')[1],Math.round(head.x*128),Math.round(-head.y*96)]}
+ // Sample the fast part of each turn more densely. Project every joint
+ // with the same head anchor used by the Lua renderer.
+ r.camera.updateMatrixWorld();
+ const sample=createBetta(),ticks=[],times=[];
+ for(let k=0;k<=168*8;k++){
+   motion(sample,k/8);
+   const pts=sample.uniforms.uSP.value.map(q=>q.clone().project(r.camera));
+   ticks.push(pts.map(q=>[(q.x+.88*pts[0].x)*128,q.y*96]));
+ }
+ for(const start of [0,84]){
+   for(let i=0;i<36;i++)times.push((start+i)*8);
+   const a=(start+36)*8,steps=48*8,cost=[0];
+   for(let j=1;j<=steps;j++){
+     const prev=ticks[a+j-1];
+     const speed=Math.max(...ticks[a+j].map(([x,y],k)=>Math.hypot(x-prev[k][0],y-prev[k][1])));
+     const edge=Math.min(1,j/52,(steps-j)/52);
+     cost.push(cost[j-1]+(1-edge)*.78+edge*(.32+speed));
+   }
+   let k=0;
+   for(let j=0;j<48;j++){
+     const target=cost[steps]*j/48;
+     while(k<steps && (cost[k]+cost[k+1])/2<target)k++;
+     times.push(a+k);
+   }
+ }
+ let next=0;
+ window.frame=i=>{
+   while(next<=times[i])motion(b,next++/8);
+   r.render({cheap:true});
+   const joints=b.uniforms.uSP.value.map(q=>q.clone().project(r.camera));
+   const head=joints[0],tail=joints[joints.length-1];
+   return [c.toDataURL().split(',')[1],Math.round(head.x*128),Math.round(-head.y*96),tail.x*128,-tail.y*96];
+ };
  window.icon=()=>{r.resize(144,144,144,144,90000);r.camera.position.set(-.29,-.10,4.30);r.render({cheap:true});return c.toDataURL().split(',')[1]}
  });
  fs.mkdirSync('frames',{recursive:true});
- const noses=[];for(let i=0;i<144;i++){const [data,x,y]=await p.evaluate(i=>window.frame(i),i);noses.push([x,y]);fs.writeFileSync('frames/'+i+'.png',Buffer.from(data,'base64'));if(i%24===0)console.log(i)}
+ const noses=[];for(let i=0;i<168;i++){const [data,x,y,tx,ty]=await p.evaluate(i=>window.frame(i),i);noses.push([x,y,tx,ty]);fs.writeFileSync('frames/'+i+'.png',Buffer.from(data,'base64'));if(i%24===0)console.log(i)}
  fs.writeFileSync('noses.json',JSON.stringify(noses));fs.writeFileSync('main.png',Buffer.from(await p.evaluate(()=>window.icon()),'base64'));
  }catch(e){console.error(e);process.exitCode=1}finally{await browser?.close();server.close()}
 });

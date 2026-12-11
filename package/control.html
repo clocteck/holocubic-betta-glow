@@ -125,8 +125,8 @@ $('feed').onclick=async()=>{
 };
 function show(a){
  if(a.problem){$("rate").textContent=a.problem;$("feed").disabled=true;return}
- const loading=a.cached<147||a.color!==cfg.color;
- $('rate').textContent=loading?t[15]+' '+Math.floor(100*a.cached/147)+'%':a.fps?a.fps.toFixed(1)+' FPS':t[15];
+ const loading=a.cached<168||a.color!==cfg.color;
+ $('rate').textContent=loading?t[15]+' '+Math.floor(100*a.cached/168)+'%':a.fps?a.fps.toFixed(1)+' FPS':t[15];
  $('mic').textContent=t[({listening:16,off:17,busy:18,unavailable:19})[a.mic]||15];
  const scale=Math.max(320,a.threshold*1.45,a.peak);
  $('meter').style.width=100*a.rms/scale+'%';

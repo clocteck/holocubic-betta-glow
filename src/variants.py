@@ -10,7 +10,7 @@ from PIL import Image
 package = Path(__file__).resolve().parents[1] / 'package'
 record = struct.Struct('<IIhhBBbb')
 source = (package / 'reef.pack').read_bytes()
-if int.from_bytes(source[:4], 'little') != 144*16:
+if int.from_bytes(source[:4], 'little') != 168*16:
     raise SystemExit("Run build.py to generate intermediate poses before recoloring.")
 icon = Image.open(package / 'main.png').convert('RGB')
 
@@ -45,10 +45,10 @@ for name, palette in palettes.items():
     r,g,b = pigment(pixels,palette).astype(np.uint16).T
     lut = ((r>>3)<<11 | (g>>2)<<5 | (b>>3)).astype('<u2')
     index, frames = bytearray(), bytearray()
-    for at,n,*pose in record.iter_unpack(source[:144*record.size]):
+    for at,n,*pose in record.iter_unpack(source[:168*record.size]):
         data = np.frombuffer(zlib.decompress(source[at:at+n]),dtype='<u2')
         block = zlib.compress(lut[data].tobytes(), 9)
-        index.extend(record.pack(144*record.size+len(frames),len(block),*pose))
+        index.extend(record.pack(168*record.size+len(frames),len(block),*pose))
         frames.extend(block)
     (package/(name+'.pack')).write_bytes(index+frames)
     arr = np.asarray(icon)

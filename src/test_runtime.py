@@ -56,15 +56,15 @@ for name in (b'BettaGlow',b'Fish-Renamed_02'):
         dofile(root.."/main.lua")
         local function state()return decode(routes[base.."/state"]().body)end
         if boot==4 then
-          assert(state().cached<147)
+          assert(state().cached<168)
           pad("ble-main",{connected=true,pressed=32768})
           assert(exited and stopped and open==0 and not home and not pad)
           return
         end
         local function loaded()
-          for i=1,150 do
+          for i=1,175 do
             tick()
-            if state().cached==147 then tick();return end
+            if state().cached==168 then tick();return end
           end
           error("loading stuck")
         end

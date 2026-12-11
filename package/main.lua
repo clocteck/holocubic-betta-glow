@@ -1,4 +1,4 @@
--- BettaGlow 0.3.1. Deskworlds poses, live movement and feeding.
+-- BettaGlow 0.3.2. Deskworlds poses, live movement and feeding.
 local dir=assert(app.current().entry:match("^(.*)/[^/]+$"))
 math.randomseed(tmr.now()&0x7fffffff)
 local fish=dofile(dir.."/swim.lua").new()
@@ -35,7 +35,7 @@ local function palette(name)
   mic.level=0
   if fd then fd:close();fd=nil end
   loadingAt=millis()
-  cache,cached,offset={},0,147*16
+  cache,cached,offset={},0,168*16
   if collectgarbage then collectgarbage("collect") end
   fd=assert(file.open(dir.."/"..name..".pack","r"))
   index=assert(fd:read(offset))
@@ -72,8 +72,8 @@ local function warm()
     cache[id]={dx,dy,w,h,nx,ny,strips}
     cached=id
     if id%8==0 then t=millis();collectgarbage("collect");gc=gc+millis()-t end
-  until cached==147 or ((millis()-start)&0x7fffffff)>=45
-  if cached==147 then
+  until cached==168 or ((millis()-start)&0x7fffffff)>=45
+  if cached==168 then
     fd:close()
     fd,index=nil,nil
     loadMs=(millis()-loadingAt)&0x7fffffff
@@ -115,7 +115,7 @@ local function draw()
     lv_canvas_fill_bg(canvas,0,255)
     blit(160+first[1],116+first[2],first[7])
     lv_canvas_draw_rect(canvas,88,213,144,3,0x253042,255)
-    lv_canvas_draw_rect(canvas,88,213,max(1,floor(cached*144/147)),3,0x87e5ed,255)
+    lv_canvas_draw_rect(canvas,88,213,max(1,floor(cached*144/168)),3,0x87e5ed,255)
     lv_canvas_frame_end(canvas)
     previous=millis()
     started=previous
@@ -179,7 +179,7 @@ end
 picture("main.png")
 for name in pairs(colors) do if name~="reef" then picture(name..".png") end end
 route(httpd.GET,"/state",function()
-  return json({version="0.3.1",sd_ms=sd,split_ms=split,gc_ms=gc,problem=problem,retries=retries,frames=frames,fps=fps,cached=cached,load_ms=loadMs,late=late,max_ms=worst,config=cfg,color=color,
+  return json({version="0.3.2",sd_ms=sd,split_ms=split,gc_ms=gc,problem=problem,retries=retries,frames=frames,fps=fps,cached=cached,load_ms=loadMs,late=late,max_ms=worst,config=cfg,color=color,
     x=floor(fish.x),y=floor(fish.y),turns=fish.turns,visits=fish.visits,pose=fish.id,
     feeds=fish.feeds,food=#fish.food,eaten=fish.eaten,last=fish.last,
     mic=mic.status,rms=floor(mic.rms),peak=floor(mic.peak),threshold=floor(mic.gate),usage=sys.usage()})
