@@ -1,99 +1,148 @@
 <!doctype html>
-<html lang="zh-CN"><head>
+<html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>幻彩斗鱼</title>
+<title>Betta Glow</title>
 <style>
-:root{color-scheme:dark;--accent:#9ddcff;--ink:#f3f4f6;--dim:#aaaab6;font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif;background:#000;color:var(--ink)}
-:root[data-tone=pink]{--accent:#ffc1cf}*{box-sizing:border-box}
-body{margin:0}main{width:min(100%,480px);margin:auto;padding:20px 22px 30px}
-header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+:root{color-scheme:dark;--accent:#9ddcff;--dim:#aaafbc;font:15px/1.5 system-ui,sans-serif;background:#07090e;color:#f4f6fc}
+:root[data-tone=pink]{--accent:#ffc1cf}:root[data-tone=jade]{--accent:#74f2d2}:root[data-tone=amber]{--accent:#ffad74}:root[data-tone=moon]{--accent:#c8b6ff}
+*{box-sizing:border-box}body{margin:0}main{width:min(100%,520px);margin:auto;padding:18px 16px}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 a,small,footer{font-size:13px;color:var(--dim)}a{text-underline-offset:4px}
-h1{font-weight:550;font-size:26px;letter-spacing:.08em;margin:18px 0 10px}
-#rate{font:13px ui-monospace,monospace;color:var(--accent)}
-button{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;touch-action:manipulation}
-button:focus-visible{outline:2px solid #fff;outline-offset:3px}
-#tones{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#tones button{background:#000;border:1px solid #303039;border-radius:18px;padding:0 4px 12px;position:relative}
-#tones img{display:block;width:100%;height:118px;object-fit:contain}
+h1{font-size:26px;letter-spacing:.04em;margin:20px 0 12px}
+#rate{font:13px monospace;color:var(--accent)}
+button,select{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;touch-action:manipulation}
+select{font-size:13px;background:#171b23;padding:5px;border-radius:7px}
+button:focus-visible{outline:2px solid #fff}
+#tones{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+#tones button{background:#000;border:1px solid #303540;border-radius:15px;padding:0 2px 10px;position:relative;grid-column:span 2;font-size:13px}
+#tones button:nth-child(-n+2){grid-column:span 3}
+#tones img{display:block;width:100%;height:clamp(88px,25vw,124px);object-fit:contain}
 #tones [aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
-#tones [aria-pressed=true]:after{content:"✓";position:absolute;right:10px;top:8px}
-section{margin:24px 0}.row{margin-bottom:11px}#levels{display:flex;background:#161619;padding:4px;border-radius:14px}
-#levels button{flex:1;border-radius:10px;height:38px;font-size:14px}
-#levels [aria-pressed=true]{background:#35353c;color:var(--accent)}
-.track{position:relative;height:5px;background:#28282e;border-radius:4px;margin:15px 0 8px}
+#tones [aria-pressed=true]:after{content:"✓";position:absolute;right:8px;top:5px}
+section{margin:22px 0}.row{margin-bottom:10px}#levels{display:flex;background:#171b23;padding:4px;border-radius:14px}
+#levels button{flex:1;border-radius:10px;min-height:38px;font-size:14px}
+#levels [aria-pressed=true]{background:#303641;color:var(--accent)}
+.track{position:relative;height:5px;background:#282d36;border-radius:4px;margin:15px 0 8px}
 #meter{background:var(--accent);height:100%;width:0;border-radius:4px;transition:width .18s}
 #mark{position:absolute;top:-4px;width:2px;height:13px;background:#fff}
 #micText{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
 input{width:100%;margin:0;accent-color:var(--accent);height:26px}
 #qty{color:var(--accent);font-weight:600}
-#feed{background:var(--accent);color:#101018;width:100%;border-radius:28px;height:50px;font-weight:650}
-#feed:disabled{opacity:.65}#note{min-height:22px;text-align:center;font-size:13px;color:var(--dim);margin:10px 0 20px}
-footer{border-top:1px solid #27272c;padding-top:16px}footer a{white-space:nowrap}
+#feed{background:var(--accent);color:#101018;width:100%;border-radius:28px;min-height:50px;font-weight:650}
+#feed:disabled{opacity:.65}#note{min-height:22px;color:var(--dim);text-align:center;font-size:13px;margin:10px 0 20px}
+footer{border-top:1px solid #27272c;padding-top:16px}
 </style></head><body><main>
-<header><a href="/main">‹ 返回设备</a><span id="rate">连接中</span></header>
-<h1>幻彩斗鱼</h1>
-<div id="tones" role="group" aria-label="斗鱼配色">
-<button data-color="reef"><img src="main.png?v=21" alt="">绯红电蓝</button>
-<button data-color="pink"><img src="pink.png?v=21" alt="">玫粉冰蓝</button>
-</div>
-<section><div class="row"><span>声控灵敏度</span><small id="mic">麦克风</small></div>
-<div id="levels" role="group" aria-label="声控灵敏度"><button>关闭</button><button>低</button><button>中</button><button>高</button></div>
-<div class="track"><div id="meter"></div><i id="mark"></i></div>
-<div id="micText">拍手或轻敲即可投喂</div></section>
-<section><div class="row"><label for="portion">每次投喂</label><output id="qty" for="portion">3 粒</output></div>
+<header><a href="/main" id="back"></a><select id="language" aria-label="Language"><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="en">English</option><option value="ja">日本語</option></select></header>
+<div class="row"><h1 id="name">Betta Glow</h1><span id="rate"></span></div>
+<div id="tones" role="group"></div>
+<section><div class="row"><span id="sensitivity"></span><small id="mic"></small></div>
+<div id="levels" role="group"><button></button><button></button><button></button><button></button></div>
+<div class="track"><div id="meter"></div><i id="mark" hidden></i></div>
+<div id="micText"></div></section>
+<section><div class="row"><label for="portion" id="portionLabel"></label><output id="qty" for="portion"></output></div>
 <input type="range" id="portion" min="1" max="8" value="3" step="1">
-<div class="row"><small>1 粒</small><small>8 粒</small></div></section>
-<button id="feed" disabled>立即投喂</button><p id="note" role="status">正在读取设置</p>
-<footer><span>短按 Home 投喂，长按退出</span><a href="https://github.com/chaseleantj/deskworlds" target="_blank" rel="noopener">Deskworlds · MIT</a></footer>
+<div class="row"><small>1</small><small>8</small></div></section>
+<button id="feed" disabled></button><p id="note" role="status"></p>
+<footer><span id="keys"></span><a href="https://github.com/chaseleantj/deskworlds" target="_blank" rel="noopener">Deskworlds · MIT</a></footer>
 </main><script>
-const $=id=>document.getElementById(id), tones=[...$('tones').children],levels=[...$('levels').children];
-const api=async(path,body)=>{
+// Embedded in single-file app descriptions. Never writes device settings.
+window.CubicInfoLanguage = (function () {
+  function normalize(value) {
+    var v = String(value || "").replace(/_/g, "-").toLowerCase();
+    if (/^de(?:-|$)/.test(v)) return "de";
+    if (/^ja(?:-|$)/.test(v)) return "ja";
+    if (/^zh-(?:tw|hk|mo|hant)(?:-|$)/.test(v)) return "zh-TW";
+    if (/^zh(?:-|$)/.test(v)) return "zh-CN";
+    return "en";
+  }
+  var requested = "", stored = "", listeners = [];
+  try { var q = new URLSearchParams(location.search); requested = q.get("lang") || q.get("language") || ""; } catch (_) {}
+  try { stored = localStorage.getItem("cubic.mainpage.language") || ""; } catch (_) {}
+  var current = normalize(requested || stored || navigator.language);
+  function publish(value) { current = normalize(value); listeners.forEach(function (fn) { fn(current); }); }
+  if (!requested) {
+    fetch("/api/system/fs/file?path=%2Fsd%2Fapps%2Fsettings.json", {cache:"no-store"})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (s) { if (s && (s.language || s.locale || s.lang)) publish(s.language || s.locale || s.lang); })
+      .catch(function () {});
+  }
+  return { normalize:normalize, subscribe:function (fn) { listeners.push(fn); fn(current); } };
+}());
+
+const messages={
+ 'zh-CN':'幻彩斗鱼|‹ 返回设备|绯红电蓝|玫粉冰蓝|孔雀鎏金|琥珀暮紫|月光极冰|声控灵敏度|关闭|低|中|高|每次投喂（粒）|立即投喂|短按 HOME 投喂，长按退出。手柄 SELECT 或 HOME 退出。|正在载入|正在监听|已关闭|麦克风忙|不可用|阈值|可手动投喂|已保存|保存失败|已投喂|请稍等|设备未连接|剩余鱼食|已吃|拍手或轻敲即可投喂',
+ 'zh-TW':'幻彩鬥魚|‹ 返回裝置|緋紅電藍|玫粉冰藍|孔雀鎏金|琥珀暮紫|月光極冰|聲控靈敏度|關閉|低|中|高|每次餵食（粒）|立即餵食|短按 HOME 餵食，長按離開。手把 SELECT 或 HOME 離開。|載入中|正在聆聽|已關閉|麥克風忙碌|無法使用|門檻|可手動餵食|已儲存|儲存失敗|已餵食|請稍候|裝置未連線|剩餘飼料|已吃|拍手或輕敲即可餵食',
+ en:'Betta Glow|‹ Device|Scarlet Blue|Rose Ice|Jade Gold|Amber Dusk|Moon Frost|Sound sensitivity|Off|Low|Medium|High|Pellets per feed|Feed now|Tap HOME to feed, hold to exit. On a gamepad, press SELECT or HOME to exit.|Loading|Listening|Off|Mic busy|Unavailable|Threshold|Manual feeding available|Saved|Save failed|Fed|Please wait|Device offline|Pellets left|Eaten|Clap or tap to feed',
+ ja:'彩りベタ|‹ デバイスへ|紅と瑠璃|ローズアイス|翡翠と金|琥珀と紫|月光の氷|音の感度|オフ|低|中|高|餌の量（粒）|餌をあげる|HOME 短押しで餌やり、長押しで終了。パッドは SELECT または HOME で終了。|読込中|待機中|オフ|マイク使用中|使用不可|しきい値|手動で餌やりできます|保存しました|保存に失敗|餌をあげました|お待ちください|未接続|残りの餌|食べた数|拍手や軽いタップで餌やり'
+};
+const $=id=>document.getElementById(id), levels=[...$('levels').children];
+const tones=['reef','pink','jade','amber','moon'].map(color=>{
+ const b=document.createElement('button'),img=document.createElement('img');
+ b.dataset.color=color;img.src=(color==='reef'?'main':color)+'.png';img.alt='';
+ b.append(img,document.createElement('span'));$('tones').append(b);
+ b.onclick=()=>change({color});return b
+});
+let cfg,saving=false,drag=false,pending=false,noticeUntil=0,manual=false,t,last,revision=0;
+function language(lang){
+ lang=messages[lang]?lang:'en';t=messages[lang].split('|');
+ document.documentElement.lang=$('language').value=lang;
+ document.title=$('name').textContent=t[0];$('back').textContent=t[1];
+ tones.forEach((b,i)=>b.lastChild.textContent=t[i+2]);
+ levels.forEach((b,i)=>b.textContent=t[i+8]);
+ $('sensitivity').textContent=t[7];$('portionLabel').textContent=t[12];$('keys').textContent=t[14];
+ $('tones').setAttribute('aria-label',t[0]);$('levels').setAttribute('aria-label',t[7]);
+ $('rate').textContent=t[15];$('feed').textContent=t[13];noticeUntil=0;
+ if(last)show(last)
+}
+CubicInfoLanguage.subscribe(lang=>{if(!manual)language(lang)});
+$('language').onchange=e=>{manual=true;language(e.target.value)};
+async function api(path,body){
  const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
  if(!r.ok)throw Error();return r.json()
-};
-let cfg,saving=false,drag=false,pending=false,noticeUntil=0;
+}
 function notice(message){$('note').textContent=message;noticeUntil=Date.now()+2200}
 function render(){
  document.documentElement.dataset.tone=cfg.color;
  tones.forEach(b=>b.setAttribute('aria-pressed',b.dataset.color===cfg.color));
  levels.forEach((b,i)=>b.setAttribute('aria-pressed',i===cfg.sound));
- if(!drag){$('portion').value=cfg.portion;$('qty').textContent=cfg.portion+' 粒'}
+ if(!drag){$('portion').value=cfg.portion;$('qty').textContent=cfg.portion}
 }
 async function change(delta){
  if(!cfg)return;
- Object.assign(cfg,delta);render();pending=true;
+ Object.assign(cfg,delta);revision++;render();pending=true;
  if(saving)return;
  saving=true;
- try{while(pending){pending=false;await api('settings',cfg)}notice('设置已保存')}
- catch{notice('保存失败，正在重新读取');pending=false}
+ try{while(pending){pending=false;await api('settings',cfg)}notice(t[22])}
+ catch{notice(t[23]);pending=false}
  finally{saving=false}
 }
-tones.forEach(b=>b.onclick=()=>change({color:b.dataset.color}));
 levels.forEach((b,i)=>b.onclick=()=>change({sound:i}));
-$('portion').oninput=e=>{drag=true;$('qty').textContent=e.target.value+' 粒'};
+$('portion').oninput=e=>{drag=true;$('qty').textContent=e.target.value};
 $('portion').onchange=e=>{drag=false;change({portion:Number(e.target.value)})};
 $('feed').onclick=async()=>{
  $('feed').disabled=true;
- try{const r=await api('feed',{});notice(r.fed?'鱼食已撒入水中':'请稍等一下再投喂')}
- catch{notice('投喂失败，请检查设备连接')}
+ try{notice(t[(await api('feed',{})).fed?24:25])}catch{notice(t[26])}
 };
+function show(a){
+ const loading=a.cached<144||a.color!==cfg.color;
+ $('rate').textContent=loading?t[15]+' '+Math.floor(100*a.cached/144)+'%':a.fps?a.fps.toFixed(1)+' FPS':t[15];
+ $('mic').textContent=t[({listening:16,off:17,busy:18,unavailable:19})[a.mic]||15];
+ const scale=Math.max(320,a.threshold*1.45,a.peak);
+ $('meter').style.width=100*a.rms/scale+'%';
+ $('mark').hidden=!a.threshold;$('mark').style.left=100*a.threshold/scale+'%';
+ $('micText').textContent=a.mic==='listening'?t[29]+' · RMS '+a.rms+' · '+t[20]+' '+a.threshold:t[21];
+ $('feed').disabled=!!a.food||saving||loading;
+ $('feed').textContent=a.food?t[27]+' '+a.food:t[13];
+ if(Date.now()>noticeUntil)$('note').textContent=t[28]+' '+a.eaten
+}
 async function tick(){
  if(!document.hidden){
- try{
- const a=await api('state');
- if(!saving){cfg=a.config;render()}
- $('rate').textContent=a.fps?a.fps.toFixed(1)+' FPS':'正在加载';
- $('mic').textContent=({listening:'正在监听',off:'已关闭',busy:'麦克风忙',unavailable:'不可用'})[a.mic]||'启动中';
- const scale=Math.max(320,a.threshold*1.45,a.peak);
- $('meter').style.width=(a.peak/scale*100)+'%';
- $('mark').hidden=!a.threshold;$('mark').style.left=(100*a.threshold/scale)+'%';
- $('micText').textContent=a.mic==='listening'?'RMS '+a.rms+'　触发阈值 '+a.threshold+'　·　拍手或轻敲投喂':'声控关闭或不可用时，仍可手动投喂';
- $('feed').disabled=!!a.food||saving;
- $('feed').textContent=a.food?'正在进食 · 还剩 '+a.food+' 粒':'立即投喂';
- if(Date.now()>noticeUntil)$('note').textContent='已吃 '+a.eaten+' 粒'+(a.feeds?'　·　上次投喂来自'+({sound:'声音',web:'网页',home:'按键'})[a.last]:'');
- }catch{$('rate').textContent='设备未连接';$('feed').disabled=true}
+  try{
+   const seq=revision,a=await api('state');
+   if(!saving&&seq===revision){cfg=a.config;last=a;render();show(a)}
+  }catch{$('rate').textContent=t[26];$('feed').disabled=true}
  }
- setTimeout(tick,document.hidden?2000:700)
+ setTimeout(tick,document.hidden?2000:850)
 }
 tick()
 </script></body></html>

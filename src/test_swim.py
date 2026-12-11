@@ -4,7 +4,7 @@ from lupa.lua54 import LuaRuntime
 L=LuaRuntime()
 L.globals().fish=L.execute(Path("swim.lua").read_text(encoding="utf8"))
 L.globals().mic=L.execute(Path('rms.lua').read_text(encoding='utf8'))
-for style in ('reef','pink'):
+for style in ('reef','pink','jade','amber','moon'):
  data=Path(style+'.pack').read_bytes()
  L.globals().poses=L.table_from([L.table_from(row) for row in struct.iter_unpack('<IIhhBBbb',data[:2304])])
  L.execute("""

@@ -1,4 +1,4 @@
-"""Rebuild BettaGlow's assets in a scratch directory using Chrome, Node, Python, numpy and opencv-python."""
+"""Rebuild BettaGlow's assets in a scratch directory using Chrome, Node, Python, numpy, Pillow and opencv-python."""
 import concurrent.futures
 import pathlib
 import shutil
@@ -29,3 +29,6 @@ with tempfile.TemporaryDirectory() as work:
         shutil.copy(folder / "betta.pack", package / (color + ".pack"))
         shutil.copy(folder / "main.png", package / ("pink.png" if color == "pink" else "main.png"))
     shutil.copy(folder / "LICENSE", package / "LICENSE")
+
+
+subprocess.run([sys.executable, str(src / "variants.py")], check=True)

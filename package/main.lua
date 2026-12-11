@@ -1,11 +1,12 @@
--- BettaGlow 0.2.1. Deskworlds poses, live movement and feeding.
+-- BettaGlow 0.3.0. Deskworlds poses, live movement and feeding.
 local dir=assert(app.current().entry:match("^(.*)/[^/]+$"))
 math.randomseed(tmr.now()&0x7fffffff)
 local fish=dofile(dir.."/swim.lua").new()
 local mic=dofile(dir.."/rms.lua")
 local floor,min,max=math.floor,math.min,math.max
+local colors={reef=true,pink=true,jade=true,amber=true,moon=true}
 local function valid(c)
-  return type(c)=="table" and (c.color=="reef" or c.color=="pink")
+  return type(c)=="table" and colors[c.color]
     and type(c.sound)=="number" and c.sound%1==0 and c.sound>=0 and c.sound<=3
     and type(c.portion)=="number" and c.portion%1==0 and c.portion>=1 and c.portion<=8
 end
@@ -26,26 +27,38 @@ local canvas=assert(lv_canvas_create(screen,320,240,LV_IMG_CF_TRUE_COLOR))
 lv_obj_set_pos(canvas,0,0)
 local timer=tmr.create()
 local fd,index,cache,cached,offset,color
+local loadingAt,loadMs,late,worst=0,0,0,0
 local function palette(name)
   if fd then fd:close() end
+  loadingAt=millis()
   cache,cached,offset={},0,144*16
   if collectgarbage then collectgarbage("collect") end
   fd=assert(file.open(dir.."/"..name..".pack","r"))
   index=assert(fd:read(offset))
   color=name
 end
-local function pose(id)
-  local at,n,dx,dy,w,h,nx,ny=string.unpack("<I4I4i2i2I1I1i1i1",index,1+(id-1)*16)
-  local pixels=cache[id]
-  if not pixels then
-    if offset~=at then assert(fd:seek("set",at)==at) end
-    pixels=assert(zlib.inflate(assert(fd:read(n))))
+-- Decode in file order, yielding to keys and HTTP between short batches.
+-- The animation loop never opens the SD card or inflates a frame.
+local function warm()
+  local start=millis()
+  repeat
+    local id=cached+1
+    local at,n,dx,dy,w,h,nx,ny=string.unpack("<I4I4i2i2I1I1i1i1",index,1+(id-1)*16)
+    assert(offset==at)
+    local pixels=assert(zlib.inflate(assert(fd:read(n))))
     assert(#pixels==w*h*2)
     offset=at+n
-    cache[id]=pixels
-    cached=cached+1
-    if cached==144 then fd:close();fd=nil end
+    cache[id]={dx,dy,w,h,nx,ny,pixels}
+    cached=id
+  until cached==144 or ((millis()-start)&0x7fffffff)>=45
+  if cached==144 then
+    fd:close()
+    fd,index=nil,nil
+    loadMs=(millis()-loadingAt)&0x7fffffff
   end
+end
+local function pose(id)
+  local dx,dy,w,h,nx,ny,pixels=table.unpack(cache[id])
   local x=max(2-dx,min(318-w-dx,floor(fish.x+.88*nx+.5)))
   local y=max(2-dy,min(238-h-dy,floor(fish.y+.5)))
   return x+dx,y+dy,x+nx,y+ny,w,h,pixels
@@ -58,12 +71,34 @@ local previous=millis()
 local started=previous
 local opts={byte_order="little"}
 local function feed(source) return fish:feed(clock,cfg.portion,source) end
+local closed=false
 local function draw()
+  if closed then return end
+  if color~=cfg.color then
+    palette(cfg.color)
+    sample,fps,late,worst=0,0,0,0
+  end
+  if fd then
+    warm()
+    local first=cache[1]
+    lv_canvas_frame_begin(canvas)
+    lv_canvas_fill_bg(canvas,0,255)
+    lv_canvas_blit_rgb565(canvas,160+first[1],116+first[2],first[3],first[4],first[7],opts)
+    lv_canvas_draw_rect(canvas,88,213,144,3,0x253042,255)
+    lv_canvas_draw_rect(canvas,88,213,cached,3,0x87e5ed,255)
+    lv_canvas_frame_end(canvas)
+    previous=millis()
+    started=previous
+    return
+  end
   local now=millis()
-  local dt=min(.1,((now-previous)&0x7fffffff)*.001)
+  local elapsed=(now-previous)&0x7fffffff
+  if elapsed<16 then return end
+  if elapsed>55 then late=late+1 end
+  worst=max(worst,elapsed)
+  local dt=min(.066,elapsed*.001)
   previous=now
   clock=clock+dt
-  if color~=cfg.color then palette(cfg.color) end
   mic.set(cfg.sound)
   mic.poll(clock,feed)
   local id=fish:step(clock,dt)
@@ -111,9 +146,9 @@ local function picture(name)
   end)
 end
 picture("main.png")
-picture("pink.png")
+for name in pairs(colors) do if name~="reef" then picture(name..".png") end end
 route(httpd.GET,"/state",function()
-  return json({version="0.2.1",frames=frames,fps=fps,cached=cached,config=cfg,color=color,
+  return json({version="0.3.0",frames=frames,fps=fps,cached=cached,load_ms=loadMs,late=late,max_ms=worst,config=cfg,color=color,
     x=floor(fish.x),y=floor(fish.y),turns=fish.turns,visits=fish.visits,pose=fish.id,
     feeds=fish.feeds,food=#fish.food,eaten=fish.eaten,last=fish.last,
     mic=mic.status,rms=floor(mic.rms),peak=floor(mic.peak),threshold=floor(mic.gate),usage=sys.usage()})
@@ -127,9 +162,25 @@ route(httpd.POST,"/settings",function(req)
 end)
 route(httpd.POST,"/feed",function() return json({fed=feed("web")}) end)
 assert(app.set_home_exit(false))
+local pad="ble-main"
+local function leave()
+  if closed then return end
+  closed=true
+  timer:unregister()
+  if controller and controller.on then pcall(controller.on,pad,nil) end
+  key.off(key.HOME)
+  mic.stop()
+  if fd then fd:close();fd=nil end
+  app.exit()
+end
 key.on(key.HOME,function(event)
   if event==key.SHORT then feed("home")
-  elseif event==key.LONG_START then timer:stop();mic.stop();if fd then fd:close() end;app.exit() end
+  elseif event==key.LONG_START then leave() end
 end)
+if controller and controller.on then
+  controller.on(pad,function(_,ev)
+    if ev.connected~=false and ((ev.pressed or 0)&(4096|32768))~=0 then leave() end
+  end)
+end
 draw()
-timer:alarm(33,tmr.ALARM_AUTO,draw)
+assert(timer:alarm(33,tmr.ALARM_AUTO,draw))
